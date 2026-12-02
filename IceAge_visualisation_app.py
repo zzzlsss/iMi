@@ -1,12 +1,5 @@
 import numpy as np
 import pandas as pd
-from astropy.wcs import WCS  # noqa: F401  (needed for unpickling WCS objects)
-from scipy.interpolate import griddata
-import warnings
-warnings.filterwarnings("ignore", category=UserWarning, module='astropy')
-
-from functools import lru_cache
-
 import panel as pn
 pn.extension("mathjax", "tabulator")
 import io
@@ -155,57 +148,18 @@ hv.opts.defaults(
 )
 
 # ============================================================================
-# IceAge (JWST GO 1309) demonstration images. Each filter is a downsampled
-# image (.npy, row 0 = top) plus its WCS (.pkl) in DATA_DIR, named
-# IA_<filter>_img_data.npy and IA_<filter>_WCS.pkl. All filters share one
-# grid. Any filter whose files are present appears in the dropdown.
-#
-# These are quick-look combinations of the two per-observation mosaics of
-# each filter, for display only; the science data are the per-observation
-# JWST pipeline products.
+# Data: catalogues, images and their sky geometry live in iceage_data.py.
+# Panel re-runs this script for every visitor, but a module is imported once
+# per server process, so all sessions share one copy of the data there.
 # ============================================================================
-DATA_DIR = Path(__file__).resolve().parent / "IceAge_Original_Data"
+from iceage_data import (
+    ICEAGE_FILTERS, AVAILABLE_FILTERS, DEFAULT_FILTER, IMAGE_ASPECT, SKY_BOUNDS,
+    LABEL_YOFFSET, pix_to_sky, sky_array, rgb_channel,
+    smith_catalogue, interpolate_ice_map, ice_map_region,
+    iceage_catalogue, iceage_catalogue_with_pixels,
+)
+
 LOGO_PATH = Path(__file__).resolve().parent / "assets" / "iceage_logo.png"
-CATALOGUE_PATH = DATA_DIR / "Smith2025_Data_public.pkl"
-IA_CATALOGUE_PATH = DATA_DIR / "IA_science_catalogue_public.pkl"
-ICEAGE_FILTERS = ["F140M", "F150W", "F182M", "F200W", "F410M", "F430M"]
-
-
-def _find_filter_files(filter_name):
-    img = DATA_DIR / f"IA_{filter_name}_img_data.npy"
-    wcs = DATA_DIR / f"IA_{filter_name}_WCS.pkl"
-    if img.exists() and wcs.exists():
-        return {"img": img, "wcs": wcs}
-    return None
-
-
-JWST_FILTERS = {f: files for f in ICEAGE_FILTERS
-                if (files := _find_filter_files(f)) is not None}
-AVAILABLE_FILTERS = list(JWST_FILTERS)
-if not AVAILABLE_FILTERS:
-    raise FileNotFoundError(f"No IceAge image mosaics found in {DATA_DIR}")
-DEFAULT_FILTER = "F410M" if "F410M" in AVAILABLE_FILTERS else AVAILABLE_FILTERS[0]
-# All filters share one grid, so one width/height ratio fits every image.
-_shape = np.load(JWST_FILTERS[DEFAULT_FILTER]["img"], mmap_mode="r").shape
-IMAGE_ASPECT = _shape[1] / _shape[0]
-
-# Sky axes in RA/Dec. The demo grid is a north-up TAN projection, so RA and
-# Dec can be drawn as straight axes: accurate to <0.2" at the Smith+2025
-# sources and ~1.5" at the grid corners (one grid pixel is 0.3"). Markers are
-# placed with the same mapping (pix_to_sky), so they line up exactly with the
-# image; hover tooltips still show each source's catalogue RA/Dec. Image
-# columns are flipped so RA increases with column, and the x axis is then
-# inverted so east stays on the left.
-_grid_wcs = pd.read_pickle(JWST_FILTERS[DEFAULT_FILTER]["wcs"])
-_ny, _nx = _shape
-_RA_EAST = float(_grid_wcs.pixel_to_world_values(-0.5, (_ny - 1) / 2)[0])
-_RA_WEST = float(_grid_wcs.pixel_to_world_values(_nx - 0.5, (_ny - 1) / 2)[0])
-_DEC_S = float(_grid_wcs.pixel_to_world_values((_nx - 1) / 2, -0.5)[1])
-_DEC_N = float(_grid_wcs.pixel_to_world_values((_nx - 1) / 2, _ny - 0.5)[1])
-SKY_BOUNDS = (_RA_WEST, _DEC_S, _RA_EAST, _DEC_N)
-# Labels sit 8 image pixels above their marker. HoloViews label offsets are
-# in axis (degree) units, so convert the pixel offset to Dec degrees.
-LABEL_YOFFSET = 8 * (_DEC_N - _DEC_S) / _shape[0]
 RA_DIM = hv.Dimension('ra_ax', label='RA (deg)')
 DEC_DIM = hv.Dimension('dec_ax', label='Dec (deg)')
 
@@ -234,17 +188,9 @@ def keep_full_field_reset(plot, element):
 
 
 
-def pix_to_sky(x, y):
-    """Image pixel (x, y) -> (RA, Dec) on the straight sky axes."""
-    ra = _RA_EAST + (np.asarray(x) + 0.5) / _nx * (_RA_WEST - _RA_EAST)
-    dec = _DEC_S + (np.asarray(y) + 0.5) / _ny * (_DEC_N - _DEC_S)
-    return ra, dec
-
-
-def sky_image(img):
-    """hv.Image of a grid image on RA/Dec axes (use with invert_xaxis=True)."""
-    return hv.Image(np.fliplr(np.asarray(img, dtype=np.float32)),
-                    bounds=SKY_BOUNDS, kdims=[RA_DIM, DEC_DIM])
+def sky_image(filter_name):
+    """hv.Image of a filter on RA/Dec axes (use with invert_xaxis=True)."""
+    return hv.Image(sky_array(filter_name), bounds=SKY_BOUNDS, kdims=[RA_DIM, DEC_DIM])
 
 
 # Data export (filename box + Download button) is switched off for now. The
@@ -277,23 +223,6 @@ CMAP_OPTIONS = [
     "gist_heat", "viridis", "gray", "inferno",
     "magma", "plasma", "cividis", "gnuplot2",
 ]
-
-
-@lru_cache(maxsize=8)
-def get_wcs(filter_name=DEFAULT_FILTER):
-    return pd.read_pickle(JWST_FILTERS[filter_name]["wcs"])
-
-
-@lru_cache(maxsize=8)
-def get_img_data(filter_name=DEFAULT_FILTER):
-    # mmap_mode='r' avoids loading the full array into RAM up front; rasterize
-    # / regrid only materialise the slices they need.
-    return np.load(JWST_FILTERS[filter_name]["img"], mmap_mode='r')
-
-
-@lru_cache(maxsize=1)
-def get_cat():
-    return pd.read_pickle(CATALOGUE_PATH)
 
 
 class EscClearer(pn.reactive.ReactiveHTML):
@@ -361,43 +290,9 @@ def value_with_errors_css(value_px, err_px):
             " font-size: inherit; }")
 
 
-def _has_values(v):
-    """True when a catalogue cell holds a non-empty array (not None / NaN)."""
-    if v is None:
-        return False
-    if np.isscalar(v):
-        return not pd.isna(v)
-    return np.size(v) > 0
-
-
 def make_smith2025_view():
     """Smith+2025 view: sky image, spectra, column-density table, ice maps,
     correlation plots and RGB builder. Returns a Panel Column."""
-    @lru_cache(maxsize=8)
-    def get_pixels(filter_name=DEFAULT_FILTER):
-        cat = get_cat()
-        wcs = get_wcs(filter_name)
-        return wcs.world_to_pixel_values(cat['H2O_RA'].values, cat['H2O_Dec'].values)
-
-    @lru_cache(maxsize=8)
-    def get_cat_with_pixels(filter_name=DEFAULT_FILTER):
-        cat = get_cat().copy()
-        pixels = get_pixels(filter_name)
-        cat['x_pix'], cat['y_pix'] = pixels[0], pixels[1]
-        cat['ra_ax'], cat['dec_ax'] = pix_to_sky(cat['x_pix'], cat['y_pix'])
-        cat['ID'] = cat.index
-        cat.reset_index(drop=True, inplace=True)
-        for col in ['H2O_N', 'H2O_N_err_lower', 'H2O_N_err_upper',
-                    'CO2_N', 'CO2_N_err_lower', 'CO2_N_err_upper',
-                    'CO_N',  'CO_N_err_lower',  'CO_N_err_upper',
-                    'H2_N']:
-            cat[f'sci_{col}'] = cat[col].apply(lambda x: f"{x:.3e}")
-        # Sources whose H2O band is only partially covered: N(H2O) comes from
-        # a template fit, which both spectrum panels show instead of the
-        # measured H2O baseline (see SHOW_H2O_TEMPLATE).
-        cat['H2O_partial'] = cat['Partial_H2O_OD_spec'].apply(_has_values)
-        return cat
-
     # ------------------------------------------------------------------
     # Streams: selection state, label toggle, image-display state, ice-map
     # "live" toggles. Plot functions subscribe to whichever streams they need.
@@ -442,7 +337,7 @@ def make_smith2025_view():
     #   3. .apply(style_image, streams=...) -> reapplies cnorm/cmap/title
     #      whenever stretch/cmap/filter_name change
     def plot_image_raw(filter_name=DEFAULT_FILTER, *args, **kwargs):
-        return sky_image(get_img_data(filter_name))
+        return sky_image(filter_name)
 
     def style_image(plot, stretch="eq_hist", cmap="gist_heat",
                     filter_name=DEFAULT_FILTER, *args, **kwargs):
@@ -456,7 +351,7 @@ def make_smith2025_view():
         )
 
     def plot_source_locations(selected_indices, filter_name=DEFAULT_FILTER, *args, **kwargs):
-        cat = get_cat_with_pixels(filter_name)
+        cat = smith_catalogue(filter_name)
         return hv.Points(
             cat,
             kdims=[RA_DIM, DEC_DIM],
@@ -496,7 +391,7 @@ def make_smith2025_view():
         # the whole sky overlay (image + points + labels) to vanish on
         # selection. So we ALWAYS return the same `Overlay(base, sel)` shape,
         # leaving whichever layer isn't needed empty.
-        cat = get_cat_with_pixels(filter_name)
+        cat = smith_catalogue(filter_name)
         empty = cat.iloc[0:0]
         base_data = cat if show_labels else empty
         sel_data = cat.iloc[selected_indices] if (show_labels and selected_indices) else empty
@@ -526,34 +421,19 @@ def make_smith2025_view():
     # whether the map respects the current source selection or always
     # interpolates over the full catalogue.
     # ------------------------------------------------------------------
-    @lru_cache(maxsize=8)
-    def ice_map_region(filter_name, margin=40):
-        """(x0, y0, x1, y1) in image pixels: the box around every catalogue
-        source plus a margin, clipped to the image."""
-        cat = get_cat_with_pixels(filter_name)
-        h, w = get_img_data(filter_name).shape
-        x0 = max(int(np.floor(cat['x_pix'].min())) - margin, 0)
-        y0 = max(int(np.floor(cat['y_pix'].min())) - margin, 0)
-        x1 = min(int(np.ceil(cat['x_pix'].max())) + margin, w)
-        y1 = min(int(np.ceil(cat['y_pix'].max())) + margin, h)
-        return x0, y0, x1, y1
-
     def _ice_map(species, cmap_name, title, selected_indices, live, filter_name):
-        cat = get_cat_with_pixels(filter_name)
-        img_data = get_img_data(filter_name)
+        cat = smith_catalogue(filter_name)
         if live and selected_indices and len(selected_indices) > 0:
             cat_sel = cat.iloc[selected_indices]
         else:
             cat_sel = cat
-        x = cat_sel['x_pix'].values
-        y = cat_sel['y_pix'].values
-        vals = cat_sel[f'{species}_N'].values
         # Interpolate only over the region around the full catalogue (fixed,
         # so the maps don't jump when the selection changes), not the whole
-        # image grid, which is mostly empty here.
+        # image grid, which is mostly empty here. The all-sources map is
+        # computed once and shared.
         x0, y0, x1, y1 = ice_map_region(filter_name)
-        grid_x, grid_y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1))
-        grid = griddata((x, y), vals, (grid_x, grid_y), method='cubic', fill_value=np.nan)
+        rows = list(selected_indices) if cat_sel is not cat else None
+        grid = interpolate_ice_map(species, filter_name, rows)
         # RA/Dec axes like the sky view, but with their own axis names
         # ('map_ra', 'map_dec') so they are not linked to the sky image's
         # axes (which would show the full image range).
@@ -613,42 +493,42 @@ def make_smith2025_view():
         )
 
     def plot_h2_vs_h2o(selected_indices, *args, **kwargs):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         return _scatter(cat, selected_indices, 'H2_N', 'H2O_N',
                         ['ID', 'sci_H2_N', 'sci_H2O_N'], 'blue',
                         'N H₂', 'N H₂O', 'N H₂ vs. N H₂O',
                         [('ID', '@ID'), ('N H₂O', '@sci_H2O_N'), ('N H₂', '@sci_H2_N')])
 
     def plot_h2_vs_co2(selected_indices, *args, **kwargs):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         return _scatter(cat, selected_indices, 'H2_N', 'CO2_N',
                         ['ID', 'sci_H2_N', 'sci_CO2_N'], 'purple',
                         'N H₂', 'N CO₂', 'N H₂ vs. N CO₂',
                         [('ID', '@ID'), ('N H₂', '@sci_H2_N'), ('N CO₂', '@sci_CO2_N')])
 
     def plot_h2_vs_co(selected_indices, *args, **kwargs):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         return _scatter(cat, selected_indices, 'H2_N', 'CO_N',
                         ['ID', 'sci_H2_N', 'sci_CO_N'], 'green',
                         'N H₂', 'N CO', 'N H₂ vs. N CO',
                         [('ID', '@ID'), ('N H₂', '@sci_H2_N'), ('N CO', '@sci_CO_N')])
 
     def plot_h2o_vs_co2(selected_indices, *args, **kwargs):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         return _scatter(cat, selected_indices, 'H2O_N', 'CO2_N',
                         ['ID', 'sci_H2O_N', 'sci_CO2_N'], 'k',
                         'N H₂O', 'N CO₂', 'N H₂O vs. N CO₂',
                         [('ID', '@ID'), ('N H₂O', '@sci_H2O_N'), ('N CO₂', '@sci_CO2_N')])
 
     def plot_h2o_vs_co(selected_indices, *args, **kwargs):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         return _scatter(cat, selected_indices, 'H2O_N', 'CO_N',
                         ['ID', 'sci_H2O_N', 'sci_CO_N'], 'k',
                         'N H₂O', 'N CO', 'N H₂O vs. N CO',
                         [('ID', '@ID'), ('N H₂O', '@sci_H2O_N'), ('N CO', '@sci_CO_N')])
 
     def plot_co_vs_co2(selected_indices, *args, **kwargs):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         return _scatter(cat, selected_indices, 'CO_N', 'CO2_N',
                         ['ID', 'sci_CO_N', 'sci_CO2_N'], 'k',
                         'N CO', 'N CO₂', 'N CO vs. N CO₂',
@@ -672,7 +552,7 @@ def make_smith2025_view():
     # Spectrum and optical-depth spectrum panels
     # ------------------------------------------------------------------
     def plot_spectrum(selected_indices, *args, **kwargs):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         indices = selected_indices if selected_indices and len(selected_indices) > 0 else []
         overlays = []
         color_cycle = ['black', 'red', 'green', 'orange', 'purple', 'brown', 'magenta', 'cyan']
@@ -713,7 +593,7 @@ def make_smith2025_view():
                                          xlim=(2.4, 5.1), ylim=(1e-3, 0.7), logy=True)
 
     def plot_od_spectrum(selected_indices, *args, **kwargs):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         indices = selected_indices if selected_indices and len(selected_indices) > 0 else []
         overlays = []
         n_partial = 0
@@ -797,7 +677,7 @@ def make_smith2025_view():
         return f"N({label}) / 10{str(exp).translate(_SUP)}"
 
     def column_density_df(indices):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         sub = cat.iloc[indices] if indices else cat
         data = {'ID': sub['ID'].values,
                 'H2O_partial': sub['H2O_partial'].values.astype(bool)}
@@ -851,21 +731,10 @@ def make_smith2025_view():
     # produce an asinh-stretched colour composite. Stays out of the main
     # render loop (only computed on demand).
     # ------------------------------------------------------------------
-    def _rgb_stretch(arr, low_pct=0.5, high_pct=99.5):
-        """Percentile-clip + asinh stretch -> values in [0, 1]."""
-        arr = np.asarray(arr, dtype=np.float32)
-        finite = arr[np.isfinite(arr)]
-        if finite.size == 0:
-            return np.zeros_like(arr, dtype=np.float32)
-        lo, hi = np.percentile(finite, [low_pct, high_pct])
-        denom = max(hi - lo, 1e-12)
-        scaled = np.clip((arr - lo) / denom, 0.0, 1.0)
-        return (np.arcsinh(scaled * 10.0) / np.arcsinh(10.0)).astype(np.float32)
-
     def make_rgb_image(r_filter, g_filter, b_filter):
-        r_img = _rgb_stretch(get_img_data(r_filter))
-        g_img = _rgb_stretch(get_img_data(g_filter))
-        b_img = _rgb_stretch(get_img_data(b_filter))
+        r_img = rgb_channel(r_filter)
+        g_img = rgb_channel(g_filter)
+        b_img = rgb_channel(b_filter)
         # All filters share the same downsampled grid (verified file sizes
         # match), so stacking is straightforward.
         rgb = np.fliplr(np.dstack([r_img, g_img, b_img]))
@@ -916,7 +785,7 @@ def make_smith2025_view():
         placeholder='e.g. 3, 17, 42', width=240)
 
     def search_selected_indices(search_id):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         if not search_id:
             selected_indices.event(selected_indices=[])
             return
@@ -936,7 +805,7 @@ def make_smith2025_view():
         name='F410M Phot > (mJy)', placeholder='threshold', width=160)
 
     def search_phot_selected_indices(threshold_str):
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         try:
             threshold = float(threshold_str)
             indices = cat[cat['F410M_Aper_Phot_mJy'] > threshold].index.tolist()
@@ -959,7 +828,7 @@ def make_smith2025_view():
         return name
 
     def _download_payload():
-        cat = get_cat_with_pixels(image_display.filter_name)
+        cat = smith_catalogue(image_display.filter_name)
         idx = selected_indices.selected_indices
         df = cat.iloc[idx].reset_index() if idx else cat.reset_index()
         return io.BytesIO(df.to_csv(index=False).encode('utf-8'))
@@ -1281,20 +1150,6 @@ def make_catalogue_view():
     _BLUE = MARKER_BLUE
     _SELECTED = '#1f9d55'
 
-    @lru_cache(maxsize=1)
-    def raw_cat():
-        cat = pd.read_pickle(IA_CATALOGUE_PATH).reset_index(drop=True)
-        cat['_idx'] = cat.index
-        return cat
-
-    @lru_cache(maxsize=8)
-    def cat_with_pixels(filter_name):
-        cat = raw_cat().copy()
-        x, y = get_wcs(filter_name).world_to_pixel_values(cat['RA'].values, cat['Dec'].values)
-        cat['x_pix'], cat['y_pix'] = x, y
-        cat['ra_ax'], cat['dec_ax'] = pix_to_sky(x, y)
-        return cat
-
     # ---- Streams -----------------------------------------------------------
     class SelectedIndices(hv.streams.Stream):
         selected_indices = hv.param.List(default=[], doc="Selected _idx values")
@@ -1314,7 +1169,7 @@ def make_catalogue_view():
 
     # ---- Sky image ---------------------------------------------------------
     def plot_image_raw(filter_name=DEFAULT_FILTER, *args, **kwargs):
-        return sky_image(get_img_data(filter_name))
+        return sky_image(filter_name)
 
     def style_image(plot, filter_name=DEFAULT_FILTER, stretch="eq_hist",
                     cmap="gist_heat", *args, **kwargs):
@@ -1334,7 +1189,7 @@ def make_catalogue_view():
     # table) the selection came from.
     def _markers(stellar, marker, sizes, alphas):
         def plot(selected_indices, filter_name=DEFAULT_FILTER, *args, **kwargs):
-            cat = cat_with_pixels(filter_name)
+            cat = iceage_catalogue_with_pixels(filter_name)
             sub = cat[cat['stellar_flag'] == stellar].copy()
             sub['selflag'] = sub['_idx'].isin(set(selected_indices))
             return hv.Points(sub, kdims=[RA_DIM, DEC_DIM],
@@ -1357,13 +1212,13 @@ def make_catalogue_view():
                                   streams=[selected_stream, image_display])
 
     def plot_base_labels(show_labels=False, filter_name=DEFAULT_FILTER, *args, **kwargs):
-        cat = cat_with_pixels(filter_name)
+        cat = iceage_catalogue_with_pixels(filter_name)
         return hv.Labels(cat if show_labels else cat.iloc[0:0],
                          kdims=[RA_DIM, DEC_DIM], vdims=['ID']).opts(
             text_color=MARKER_BLUE, text_font_size='9pt', yoffset=LABEL_YOFFSET)
 
     def plot_sel_labels(selected_indices=[], filter_name=DEFAULT_FILTER, *args, **kwargs):
-        cat = cat_with_pixels(filter_name)
+        cat = iceage_catalogue_with_pixels(filter_name)
         sel = cat[cat['_idx'].isin(selected_indices)] if selected_indices else cat.iloc[0:0]
         return hv.Labels(sel, kdims=[RA_DIM, DEC_DIM], vdims=['ID']).opts(
             text_color=_SELECTED, text_font_size='11pt', text_font_style='bold', yoffset=LABEL_YOFFSET)
@@ -1375,7 +1230,7 @@ def make_catalogue_view():
     # of the other type is already selected so one doesn't clear the other.
     def _on_marker_select(stellar):
         def handler(index=[]):
-            cat = cat_with_pixels(image_display.filter_name)
+            cat = iceage_catalogue_with_pixels(image_display.filter_name)
             sub = cat[cat['stellar_flag'] == stellar].reset_index(drop=True)
             pool = set(sub['_idx'])
             new = {int(sub.iloc[i]['_idx']) for i in index if i < len(sub)}
@@ -1408,7 +1263,7 @@ def make_catalogue_view():
         hidden += [ferr, merr]
 
     tabulator = pn.widgets.Tabulator(
-        raw_cat(),
+        iceage_catalogue().copy(),  # own copy: table edits must not change the shared data
         pagination='remote', page_size=20,
         selectable='checkbox',
         hidden_columns=hidden,
@@ -1471,7 +1326,7 @@ def make_catalogue_view():
 
     def _search_by_id(text):
         ids = {int(s.strip()) for s in (text or '').split(',') if s.strip().isdigit()}
-        cat = raw_cat()
+        cat = iceage_catalogue()
         selected_stream.event(
             selected_indices=cat[cat['ID'].isin(ids)]['_idx'].tolist() if ids else [])
     search_bar.param.watch(lambda e: _search_by_id(e.new), 'value')
@@ -1485,7 +1340,7 @@ def make_catalogue_view():
         except (TypeError, ValueError):
             selected_stream.event(selected_indices=[])
             return
-        cat = raw_cat()
+        cat = iceage_catalogue()
         col = f'IA_{image_display.filter_name}_flux_circ3'
         selected_stream.event(selected_indices=cat[cat[col] > threshold]['_idx'].tolist())
     flux_input.param.watch(lambda e: _search_by_flux(e.new), 'value')
@@ -1498,7 +1353,7 @@ def make_catalogue_view():
         return name if name.lower().endswith('.csv') else name + '.csv'
 
     def _download_payload():
-        cat = raw_cat()
+        cat = iceage_catalogue()
         idx = selected_stream.selected_indices
         df = cat[cat['_idx'].isin(idx)] if idx else cat
         return io.BytesIO(df.drop(columns=['_idx']).to_csv(index=False).encode('utf-8'))
