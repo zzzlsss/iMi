@@ -27,7 +27,7 @@ can see how the ice changes across the cloud.
 > absorption bands in its spectrum gives the ice column density along that line. With JWST
 > NIRCam WFSS, Smith et al. (2025) measured all three ices towards 44 background stars in
 > a ~6.2 arcmin² region around the cloud's densest core. This one dataset tripled the number
->  of background stars with all three ices measured, at a median spatial resolution of
+> of background stars with all three ices measured, at a median spatial resolution of
 > ~2,000 AU. H₂O is the most abundant ice, typically about twice the other two combined.
 > Together, these three ices lock up about half of the available oxygen. Comparing with
 > Herschel N(H₂) shows how the ice changes with cloud density.
@@ -58,6 +58,13 @@ the whole field).
 The tour follows two sources: **77**, the brightest of the 44 at 4.1 µm, and **285**,
 one of the faintest. They sit close together on the sky.
 
+> [!IMPORTANT]
+> **Sources 77 and 273 are NIR38 and J110621**, the two background stars whose ices were
+> inventoried with JWST by [McClure et al. 2023, *Nature Astronomy*, 7, 431](https://doi.org/10.1038/s41550-022-01875-w).
+> They are the same stars: iMi uses the source IDs of
+> [Smith et al. 2025](https://doi.org/10.1038/s41550-025-02511-z), where **77 = NIR38** and
+> **273 = J110621**. Type `77, 273` into **Search by ID** to find them.
+
 ### 1. Find the sources on the sky
 
 Every star marker is a source with measured ice column densities; its ID is written above
@@ -86,7 +93,7 @@ your selection.
 > noise becomes comparable to stellar photospheric features, so the baseline, and therefore
 > the column density, is less well constrained. CO suffers most because its band is narrow
 > and much weaker than CO₂, so only a few spectral elements set its depth. This is why 285
-> has CO uncertainties about ten times larger than 77 (NIR38, which has S/N ≈ 140). CO₂ is
+> has CO uncertainties about ten times larger than 77 (NIR38, S/N ≈ 140). CO₂ is
 > less affected because, as its band is saturated in almost all sources, its column density
 > is derived from the band wings.
 
@@ -102,7 +109,7 @@ your selection.
 > [!NOTE]
 > 11 of the 44 sources lie near the edge of the F322W2 filter footprint, so their
 > spectra cover only part of the 3 µm H₂O band. For these, nine unsaturated H₂O bands
->  measured outside the mapped region serve as templates. Each template is fitted to
+> measured outside the mapped region serve as templates. Each template is fitted to
 > the observed 3.17–3.29 µm range in flux, which also gives the continuum, and then
 > scaled to the partial optical depth spectrum. N(H₂O) is the area under the best
 > fitting scaled template. The uncertainties come from the spread of the fitted templates
@@ -126,8 +133,8 @@ sources (off = all 44). Press **Esc** to clear the selection.
 > rises from ~0.15 in the least dense parts of the field to ~0.4 in the densest. CO/H₂O peaks
 > in the same dense regions, with two more high-CO/H₂O spots along a dense dust ridge ~5,000
 > and ~10,000 AU southwest of Cha MMS1, the second close to a possible prestellar core. The
-> maps are built by natural-neighbour interpolation (in the paper not the tool) between 44
-> pencil-beam sight lines. Structure finer than the source spacing is not resolved, and each
+> paper's maps are built by natural-neighbour interpolation between the 44 pencil-beam sight
+> lines (iMi's maps use cubic interpolation). Structure finer than the source spacing is not resolved, and each
 > measurement integrates through the whole cloud. Background stars also become sparser towards
 > the densest region, because the high extinction hides them. The paper's maps were masked
 > beyond 4,000 AU from any source and clipped to the outermost sources, so values far from a
@@ -218,8 +225,8 @@ Please read the usage notes on each Zenodo record before using the data for scie
 The files in `IceAge_Original_Data/` are trimmed copies made for this app.
 
 The **H₂ column density contours** use the Herschel Gould Belt Survey (HGBS) high-resolution
-N(H₂) map of Chamaeleon I, from the [HGBS archive](http://gouldbelt-herschel.cea.fr/archives)
-([André et al. 2010](https://ui.adsabs.harvard.edu/abs/2010A%26A...518L.102A);
+N(H₂) map of Chamaeleon I, from the HGBS archive (`gouldbelt-herschel.cea.fr/archives`;
+[André et al. 2010](https://ui.adsabs.harvard.edu/abs/2010A%26A...518L.102A);
 [Alves de Oliveira et al. 2014](https://ui.adsabs.harvard.edu/abs/2014A%26A...568A..98A)).
 
 ---
@@ -234,6 +241,9 @@ If you use iMi or its data, please cite:
 If you use the H₂ column density contours, please also cite the HGBS papers:
 André et al. 2010, *A&A*, 518, L102, and Alves de Oliveira et al. 2014, *A&A*, 568, A98.
 
+The same details are in [`CITATION.cff`](CITATION.cff), which GitHub turns into a
+**Cite this repository** button (APA and BibTeX) on the repository page.
+
 ---
 
 ## Licence
@@ -244,7 +254,9 @@ The **data** in `IceAge_Original_Data/` are not covered by the MIT licence. They
 from Smith et al. 2025 and the IceAge Zenodo records listed under
 [Data availability](#data-availability), and are shared under the licences of those
 sources (CC BY 4.0 for the photometry catalogue). Please cite Smith et al. 2025 and the
-Zenodo records if you use them.
+Zenodo records if you use them. The Herschel N(H₂) map (`HGBS_ChaI_H2_column_density.npz`)
+is a resampled copy of a Herschel Gould Belt Survey product, shared under the survey's
+terms: please cite André et al. 2010 and Alves de Oliveira et al. 2014 if you use it.
 
 ## Contact
 

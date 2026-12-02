@@ -1,0 +1,173 @@
+cff-version: 1.2.0
+message: >-
+  If you use iMi or its data, please cite Smith et al. 2025 (the preferred
+  citation below). If you use the H2 column density contours, please also
+  cite the Herschel Gould Belt Survey papers (Andre et al. 2010; Alves de
+  Oliveira et al. 2014).
+title: "iMi: the ice Mapping interface"
+abstract: >-
+  An interactive viewer for the JWST NIRCam WFSS ice survey of Smith et al.
+  (2025). For each of the 44 background sources towards Chamaeleon I it links
+  the source's position on the sky, its spectrum and optical depth, and its
+  H2O, CO2, CO and H2 column densities. Try it in your browser at
+  https://imi-iceage.fly.dev.
+type: software
+authors:
+  - family-names: Smith
+    given-names: Zak Luka
+    orcid: "https://orcid.org/0000-0002-1352-3850"
+    email: zls.astro.96@gmail.com
+repository-code: "https://github.com/zzzlsss/iMi"
+url: "https://imi-iceage.fly.dev"
+license: MIT
+keywords:
+  - astronomy
+  - astrochemistry
+  - JWST
+  - interstellar ice
+  - interstellar medium
+  - spectroscopy
+  - data visualization
+preferred-citation:
+  type: article
+  title: "Cospatial ice mapping of H2O with CO2 and CO across a molecular cloud with JWST/NIRCam"
+  journal: Nature Astronomy
+  volume: 9
+  issue: 6
+  start: 883
+  end: 894
+  year: 2025
+  doi: 10.1038/s41550-025-02511-z
+  url: "https://www.nature.com/articles/s41550-025-02511-z"
+  authors:
+    - family-names: "Smith"
+      given-names: "Z. L."
+      orcid: "https://orcid.org/0000-0002-1352-3850"
+    - family-names: "Dickinson"
+      given-names: "H. J."
+      orcid: "https://orcid.org/0000-0003-0475-008X"
+    - family-names: "Fraser"
+      given-names: "H. J."
+      orcid: "https://orcid.org/0000-0003-0972-1595"
+    - family-names: "McClure"
+      given-names: "M. K."
+      orcid: "https://orcid.org/0000-0003-1878-327X"
+    - family-names: "Noble"
+      given-names: "J. A."
+      orcid: "https://orcid.org/0000-0003-4985-8254"
+    - family-names: "Boogert"
+      given-names: "A. C. A."
+      orcid: "https://orcid.org/0000-0001-9344-0096"
+    - family-names: "Sun"
+      given-names: "F."
+    - family-names: "Egami"
+      given-names: "E."
+    - family-names: "Dartois"
+      given-names: "E."
+      orcid: "https://orcid.org/0000-0003-1197-7143"
+    - family-names: "Erkal"
+      given-names: "J."
+      orcid: "https://orcid.org/0000-0002-8476-1389"
+    - family-names: "Shimonishi"
+      given-names: "T."
+    - family-names: "Beck"
+      given-names: "T. L."
+    - family-names: "Bergner"
+      given-names: "J. B."
+      orcid: "https://orcid.org/0000-0002-8716-0482"
+    - family-names: "Caselli"
+      given-names: "P."
+      orcid: "https://orcid.org/0000-0003-1481-7911"
+    - family-names: "Charnley"
+      given-names: "S. B."
+    - family-names: "Chu"
+      given-names: "L."
+      orcid: "https://orcid.org/0000-0002-1437-4463"
+    - family-names: "Drozdovskaya"
+      given-names: "M. N."
+      orcid: "https://orcid.org/0000-0001-7479-4948"
+    - family-names: "Garrod"
+      given-names: "R."
+    - family-names: "Harsono"
+      given-names: "D."
+      orcid: "https://orcid.org/0000-0001-6307-4195"
+    - family-names: "Ioppolo"
+      given-names: "S."
+      orcid: "https://orcid.org/0000-0002-2271-1781"
+    - family-names: "Jimenez-Serra"
+      given-names: "I."
+      orcid: "https://orcid.org/0000-0003-4493-8714"
+    - family-names: "Jørgensen"
+      given-names: "J. K."
+      orcid: "https://orcid.org/0000-0001-9133-8047"
+    - family-names: "Melnick"
+      given-names: "G. J."
+      orcid: "https://orcid.org/0000-0002-6025-0680"
+    - family-names: "Öberg"
+      given-names: "K. I."
+      orcid: "https://orcid.org/0000-0001-8798-1347"
+    - family-names: "Palumbo"
+      given-names: "M. E."
+      orcid: "https://orcid.org/0000-0002-9122-491X"
+    - family-names: "Pendleton"
+      given-names: "Y. J."
+      orcid: "https://orcid.org/0000-0001-8102-2903"
+    - family-names: "Perotti"
+      given-names: "G."
+      orcid: "https://orcid.org/0000-0002-8545-6175"
+    - family-names: "Pontoppidan"
+      given-names: "K. M."
+      orcid: "https://orcid.org/0000-0001-7552-1562"
+    - family-names: "Qasim"
+      given-names: "D."
+    - family-names: "Rocha"
+      given-names: "W. R. M."
+      orcid: "https://orcid.org/0000-0001-6144-4113"
+    - family-names: "Sturm"
+      given-names: "J. A."
+      orcid: "https://orcid.org/0000-0002-0377-1316"
+    - family-names: "Taillard"
+      given-names: "A."
+      orcid: "https://orcid.org/0009-0006-9236-7978"
+    - family-names: "Urso"
+      given-names: "R. G."
+      orcid: "https://orcid.org/0000-0001-6926-1434"
+    - family-names: "van Dishoeck"
+      given-names: "E. F."
+      orcid: "https://orcid.org/0000-0001-7591-1907"
+references:
+  - type: article
+    title: "From filamentary clouds to prestellar cores to the stellar IMF: Initial highlights from the Herschel Gould Belt Survey"
+    authors:
+      - family-names: "André"
+        given-names: P.
+      - name: "et al."
+    journal: "Astronomy & Astrophysics"
+    volume: 518
+    start: L102
+    year: 2010
+    doi: 10.1051/0004-6361/201014666
+  - type: article
+    title: "Herschel view of the large-scale structure in the Chamaeleon dark clouds"
+    authors:
+      - family-names: "Alves de Oliveira"
+        given-names: C.
+      - name: "et al."
+    journal: "Astronomy & Astrophysics"
+    volume: 568
+    start: A98
+    year: 2014
+    doi: 10.1051/0004-6361/201423504
+  - type: article
+    title: "An Ice Age JWST inventory of dense molecular cloud ices"
+    authors:
+      - family-names: McClure
+        given-names: M. K.
+      - name: "et al."
+    journal: Nature Astronomy
+    volume: 7
+    issue: 4
+    start: 431
+    end: 443
+    year: 2023
+    doi: 10.1038/s41550-022-01875-w
