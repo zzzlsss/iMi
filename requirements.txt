@@ -9,3 +9,4 @@ bokeh==3.7.3
 holoviews==1.21.0
 panel==1.8.10
 datashader==0.18.1
+matplotlib==3.10.0  # colour maps (gist_heat, Blues, viridis, ...)

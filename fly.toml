@@ -1,0 +1,29 @@
+# Fly.io settings for the hosted iMi app: https://imi-iceage.fly.dev
+# Deploy with `fly deploy` from this folder (needs flyctl and a Fly account).
+app = "imi-iceage"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Stop the machine when nobody is using it and start it again on the next
+  # visit: it costs almost nothing while idle, but the first visitor after a
+  # quiet spell waits a few seconds for it to start.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  # Each visitor opens a few connections (page, scripts, live updates), so
+  # these sit well above the ~20 visitors that memory allows.
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 60
+    hard_limit = 100
+
+# 1 GB comfortably holds about 20 visitors at once (each adds ~10-25 MB).
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

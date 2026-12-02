@@ -1,0 +1,13 @@
+# Not needed inside the container image.
+.git
+.gitignore
+.dockerignore
+docs/
+README.md
+LICENSE
+fly.toml
+Dockerfile
+**/__pycache__
+**/*.pyc
+**/.DS_Store
+**/.ipynb_checkpoints
