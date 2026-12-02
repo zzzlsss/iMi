@@ -146,6 +146,7 @@ Each plot has a toolbar on its right-hand side.
 | **Shift + click** | Adds sources to the selection. |
 | **Esc** | Clears the selection and the search boxes. |
 | **Image Controls** | Change the filter, stretch and colour map of the sky image. |
+| **Show/Hide H₂ Contours** | Overlays Herschel N(H₂) contours on the sky image; hover over a contour to read its level. |
 
 ---
 
@@ -158,6 +159,7 @@ The app reads everything from `IceAge_Original_Data/`:
 | `Smith2025_Data_public.pkl` | Positions, F410M photometry, spectra, baselines, optical depths and H₂O, CO₂, CO and H₂ column densities for the 44 Smith+2025 sources. |
 | `IA_science_catalogue_public.pkl` | IceAge photometry (positions, fluxes in mJy, AB magnitudes). |
 | `IA_<FILTER>_img_data.npy`, `IA_<FILTER>_WCS.pkl` | Demonstration images and their WCS for F140M, F150W, F182M, F200W, F410M and F430M (see the note at the top). |
+| `HGBS_ChaI_H2_column_density.npz` | Herschel Gould Belt Survey N(H₂) map of Cha I (18″ resolution), resampled onto the image grid for the contour overlay. |
 
 ### Data availability
 
@@ -173,6 +175,11 @@ All of these are also available by contacting me directly at
 Please read the usage notes on each Zenodo record before using the data for science.
 The files in `IceAge_Original_Data/` are trimmed copies made for this app.
 
+The **H₂ column density contours** use the Herschel Gould Belt Survey (HGBS) high-resolution
+N(H₂) map of Chamaeleon I, from the [HGBS archive](http://gouldbelt-herschel.cea.fr/archives)
+([André et al. 2010](https://ui.adsabs.harvard.edu/abs/2010A%26A...518L.102A);
+[Alves de Oliveira et al. 2014](https://ui.adsabs.harvard.edu/abs/2014A%26A...568A..98A)).
+
 ---
 
 ## Citation
@@ -181,6 +188,9 @@ If you use iMi or its data, please cite:
 
 > Smith, Z. L. et al. 2025, *Nature Astronomy*,
 > [doi:10.1038/s41550-025-02511-z](https://doi.org/10.1038/s41550-025-02511-z)
+
+If you use the H₂ column density contours, please also cite the HGBS papers:
+André et al. 2010, *A&A*, 518, L102, and Alves de Oliveira et al. 2014, *A&A*, 568, A98.
 
 ---
 

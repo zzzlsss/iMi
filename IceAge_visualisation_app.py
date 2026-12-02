@@ -157,6 +157,7 @@ from iceage_data import (
     LABEL_YOFFSET, pix_to_sky, sky_array, rgb_channel,
     smith_catalogue, interpolate_ice_map, ice_map_region,
     iceage_catalogue, iceage_catalogue_with_pixels,
+    h2_column_density, H2_CONTOUR_LEVELS,
 )
 
 LOGO_PATH = Path(__file__).resolve().parent / "assets" / "iceage_logo.png"
@@ -191,6 +192,67 @@ def keep_full_field_reset(plot, element):
 def sky_image(filter_name):
     """hv.Image of a filter on RA/Dec axes (use with invert_xaxis=True)."""
     return hv.Image(sky_array(filter_name), bounds=SKY_BOUNDS, kdims=[RA_DIM, DEC_DIM])
+
+
+# ---------------------------------------------------------------------------
+# H2 column density contours (Herschel Gould Belt Survey), switched on and off
+# from each sky view. Off by default.
+# ---------------------------------------------------------------------------
+H2_CONTOUR_COLOR = '#00e5ff'
+H2_DIM = hv.Dimension('N_H2', label='N(H₂)', unit='cm⁻²')
+H2_CONTOUR_NOTE = (
+    f"<span style='color:{H2_CONTOUR_COLOR}; font-weight:700'>━</span> "
+    "N(H₂) contours at " + ", ".join(f"{lvl / 1e22:g}" for lvl in H2_CONTOUR_LEVELS)
+    + " × 10²² cm⁻² from the Herschel Gould Belt Survey map of Cha I "
+    "(18″ resolution; André et al. 2010; Alves de Oliveira et al. 2014). "
+    "Hover over a contour to read its level."
+)
+
+
+class ShowContours(hv.streams.Stream):
+    show_contours = hv.param.Boolean(default=False)
+
+
+def h2_contours(show_contours=False, **kwargs):
+    """N(H2) contours on the sky axes, or empty layers when hidden. Always
+    returns the same (outline * lines) overlay so the sky overlay keeps its
+    structure. Each line is cyan over a faint dark outline, so it reads on
+    both the dark image and the white background around it."""
+    h2 = h2_column_density()
+    if show_contours and h2 is not None:
+        nh2, bounds = h2
+        img = hv.Image(nh2, bounds=bounds, kdims=[RA_DIM, DEC_DIM], vdims=[H2_DIM])
+        lines = hv.operation.contours(img, levels=list(H2_CONTOUR_LEVELS), filled=False)
+    else:
+        lines = hv.Contours([], kdims=[RA_DIM, DEC_DIM], vdims=[H2_DIM])
+    # Contours colour each line from its level through a colour map (which
+    # overrides `color`), so a one-colour map gives every level one colour.
+    common = dict(show_legend=False, colorbar=False)
+    outline = lines.clone().opts(cmap=['black'], line_width=3.2, alpha=0.45, **common)
+    lines = lines.opts(
+        cmap=[H2_CONTOUR_COLOR], line_width=1.4, alpha=1.0, **common,
+        tools=['hover'], hover_tooltips=[('N(H₂) (cm⁻²)', '@N_H2{%.1e}')],
+        hover_formatters={'@N_H2': 'printf'},
+    )
+    return outline * lines
+
+
+def h2_contour_controls():
+    """(toggle, contour layer, credit note) for one sky view's H2 contours.
+    The toggle is hidden if the N(H2) map file is missing."""
+    stream = ShowContours()
+    layer = hv.DynamicMap(h2_contours, streams=[stream])
+    toggle = pn.widgets.Toggle(name='Show/Hide H₂ Contours', value=False,
+                               button_type='primary', width=190,
+                               visible=h2_column_density() is not None)
+    note = pn.pane.Markdown(H2_CONTOUR_NOTE, visible=False, margin=(0, 5),
+                            styles={'font-size': '13px', 'color': '#5a6580'})
+
+    def _on_toggle(event):
+        stream.event(show_contours=event.new)
+        note.visible = event.new
+    toggle.param.watch(_on_toggle, 'value')
+    return toggle, layer, note
 
 
 # Data export (filename box + Download button) is switched off for now. The
@@ -414,7 +476,8 @@ def make_smith2025_view():
     points_stream = hv.streams.Selection1D(source=points)
     points_stream.add_subscriber(update_selected_indices)
 
-    sky_view = (img_dmap * points * labels)
+    contour_toggle, h2_layer, h2_note = h2_contour_controls()
+    sky_view = (img_dmap * h2_layer * points * labels)
 
     # ------------------------------------------------------------------
     # Ice column density maps (interpolated). The "live" toggle decides
@@ -905,7 +968,8 @@ def make_smith2025_view():
     sky_card = pn.Card(
         pn.Column(
             _control_row('Image Controls',
-                         filter_select, stretch_select, cmap_select, label_toggle),
+                         filter_select, stretch_select, cmap_select, label_toggle,
+                         contour_toggle),
             _control_row('Selection',
                          search_bar, search_phot_bar),
             # Export row hidden while ENABLE_EXPORT is False (code kept).
@@ -914,7 +978,7 @@ def make_smith2025_view():
             # Image fills the left column (about 55%); on the right, the
             # spectrum and optical-depth plots sit above the table.
             pn.Row(
-                pn.Column(pn.pane.HoloViews(sky_view, sizing_mode='stretch_width'),
+                pn.Column(pn.pane.HoloViews(sky_view, sizing_mode='stretch_width'), h2_note,
                           sizing_mode='stretch_width', styles={'flex': '55 1 0', 'min-width': '0'}),
                 pn.Column(pn.pane.HoloViews(spectrum_map, sizing_mode='stretch_width'),
                           pn.pane.HoloViews(od_spectrum_map, sizing_mode='stretch_width'),
@@ -990,6 +1054,7 @@ def make_smith2025_view():
         - Use the lasso tool (right-hand toolbar) to select a region; switch back to the pan tool to leave lasso mode.
         - Press **Esc** anywhere to clear the current selection and reset search inputs.
         - Use **Image Controls** to pick a different JWST filter, change the stretch, or swap the colormap.
+        - **Show/Hide H₂ Contours** overlays Herschel N(H₂) contours on the image, to compare each source's ice with the gas around it.
         - In **Ice Column Density Maps**, the per-species switches choose whether the interpolated map reacts to your current source selection (off = full catalogue).
         - The **table** below the spectra lists ice and H₂ column densities for the selected sources, or for every source when nothing is selected. Each value is in the unit shown in its column header (e.g. 10¹⁸ cm⁻²), with its upper and lower errors stacked beside it.
         - Sources whose N(H₂O) is shown in **orange with a †** in the table only partly cover the H₂O band: their N(H₂O) comes from an H₂O template fitted to the covered part of the band. Both spectrum panels show that template as a dashed line in the source's colour (with its baseline in the flux panel), alongside the measured (partial) spectrum.
@@ -1241,7 +1306,8 @@ def make_catalogue_view():
     hv.streams.Selection1D(source=stellar_dmap).add_subscriber(_on_marker_select(True))
     hv.streams.Selection1D(source=extended_dmap).add_subscriber(_on_marker_select(False))
 
-    sky_view = img_dmap * stellar_dmap * extended_dmap * base_labels * sel_labels
+    contour_toggle, h2_layer, h2_note = h2_contour_controls()
+    sky_view = img_dmap * h2_layer * stellar_dmap * extended_dmap * base_labels * sel_labels
 
     # ---- Photometry table (fluxes before AB magnitudes) ---------------------
     # Each flux / magnitude column shows its error stacked beside it, like
@@ -1394,6 +1460,7 @@ def make_catalogue_view():
         - Selections stay in sync between the sky view and the photometry table: tick rows in the table to highlight them on the sky.
         - **Search by ID** selects sources by catalogue ID; **flux >** selects every source brighter than a threshold in the current filter.
         - Press **Esc** to clear the selection and reset the search boxes.
+        - **Show/Hide H₂ Contours** overlays Herschel N(H₂) contours on the image.
         - The table lists fluxes (mJy) first, followed by AB magnitudes.
         """, sizing_mode='stretch_width'),
         title='Instructions',
@@ -1404,14 +1471,15 @@ def make_catalogue_view():
 
     sky_card = pn.Card(
         pn.Column(
-            _control_row('Image Controls', filter_select, stretch_select, cmap_select, label_toggle),
+            _control_row('Image Controls', filter_select, stretch_select, cmap_select, label_toggle,
+                         contour_toggle),
             _control_row('Selection', search_bar, flux_input),
             # Export row hidden while ENABLE_EXPORT is False (code kept).
             *([_control_row('Export', filename_input, download_button)] if ENABLE_EXPORT else []),
             pn.layout.Divider(margin=(10, 0)),
             # Same split as the Smith+2025 view: image left, table right.
             pn.Row(
-                pn.Column(pn.pane.HoloViews(sky_view, sizing_mode='stretch_width'),
+                pn.Column(pn.pane.HoloViews(sky_view, sizing_mode='stretch_width'), h2_note,
                           sizing_mode='stretch_width', styles={'flex': '55 1 0', 'min-width': '0'}),
                 pn.Column(pn.pane.Markdown('**Photometry catalogue**', margin=(0, 5)),
                           tabulator,

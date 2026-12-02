@@ -35,6 +35,14 @@ warnings.filterwarnings("ignore", category=UserWarning, module='astropy')
 DATA_DIR = Path(__file__).resolve().parent / "IceAge_Original_Data"
 CATALOGUE_PATH = DATA_DIR / "Smith2025_Data_public.pkl"
 IA_CATALOGUE_PATH = DATA_DIR / "IA_science_catalogue_public.pkl"
+# Herschel Gould Belt Survey N(H2) map of Cha I (18.2" resolution; Andre et
+# al. 2010, Alves de Oliveira et al. 2014), resampled onto the image grid.
+H2_MAP_PATH = DATA_DIR / "HGBS_ChaI_H2_column_density.npz"
+# N(H2) contour levels (cm^-2). Across the field the map runs from 1.4e21 to
+# 7.8e22; the Smith+2025 sources sit between 6e21 and 4.5e22, so the levels
+# are densest there.
+H2_CONTOUR_LEVELS = (3e21, 5e21, 7e21, 1e22, 1.5e22, 2e22, 2.5e22,
+                     3e22, 3.5e22, 4e22, 5e22, 6e22)
 ICEAGE_FILTERS = ["F140M", "F150W", "F182M", "F200W", "F410M", "F430M"]
 
 
@@ -133,6 +141,19 @@ def rgb_channel(filter_name, low_pct=0.5, high_pct=99.5):
     denom = max(hi - lo, 1e-12)
     scaled = np.clip((arr - lo) / denom, 0.0, 1.0)
     return _read_only((np.arcsinh(scaled * 10.0) / np.arcsinh(10.0)).astype(np.float32))
+
+
+@lru_cache(maxsize=1)
+def h2_column_density():
+    """Herschel N(H2) on the sky axes: (array, bounds), or None if the file
+    is missing. The array is oriented like sky_array() (row 0 = north, RA
+    increasing with column) and bounds are (ra_min, dec_min, ra_max, dec_max)."""
+    if not H2_MAP_PATH.exists():
+        return None
+    with np.load(H2_MAP_PATH, allow_pickle=False) as f:
+        nh2 = _read_only(np.ascontiguousarray(f['nh2']))
+        bounds = tuple(float(b) for b in f['bounds'])
+    return nh2, bounds
 
 
 # ---------------------------------------------------------------------------
