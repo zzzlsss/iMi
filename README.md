@@ -21,8 +21,16 @@ can see how the ice changes across the cloud.
 > per-observation data reduced with the JWST pipeline, not from these images.
 
 > [!NOTE]
-> **[SCIENCE EXPLANATION — to add]** A short paragraph on the science: what the ice
-> column densities trace, why mapping them across the cloud matters, and what H₂ adds.
+> In the coldest, densest parts of molecular clouds, much of the carbon and oxygen freezes
+> onto dust grains as ice, mainly H₂O, CO₂ and CO. Each background star behind the
+> Chamaeleon I cloud gives one sight line through the cloud, and the depth of the ice
+> absorption bands in its spectrum gives the ice column density along that line. With JWST
+> NIRCam WFSS, Smith et al. (2025) measured all three ices towards 44 background stars in
+> a ~6.2 arcmin² region around the cloud's densest core. This one dataset tripled the number
+>  of background stars with all three ices measured, at a median spatial resolution of
+> ~2,000 AU. H₂O is the most abundant ice, typically about twice the other two combined.
+> Together, these three ices lock up about half of the available oxygen. Comparing with
+> Herschel N(H₂) shows how the ice changes with cloud density.
 
 ---
 
@@ -70,9 +78,17 @@ your selection.
 ![Selecting sources 77 and 285](docs/gifs/02_bright_vs_faint.gif)
 
 > [!NOTE]
-> **[SCIENCE EXPLANATION — to add]** Why a fainter background source gives larger
-> column-density uncertainties (signal-to-noise in the absorption band, baseline
-> placement, etc.).
+> Column densities come from the optical depth, τ = −ln(F_obs / F_cont), so they depend
+> both on the measured flux in the band and on the continuum baseline beneath it. The
+> baseline is fitted with Gaussian process regression, tied to continuum points on either
+> side of each band. The uncertainties come from recomputing the column density for 1,000
+> baseline realisations and taking the 95% confidence interval. For a faint source, the
+> noise becomes comparable to stellar photospheric features, so the baseline, and therefore
+> the column density, is less well constrained. CO suffers most because its band is narrow
+> and much weaker than CO₂, so only a few spectral elements set its depth. This is why 285
+> has CO uncertainties about ten times larger than 77 (NIR38, which has S/N ≈ 140). CO₂ is
+> less affected because, as its band is saturated in almost all sources, its column density
+> is derived from the band wings.
 
 > [!TIP]
 > Sources marked in **orange with a †** in the table only partly cover the H₂O band.
@@ -84,8 +100,16 @@ your selection.
 ![Selecting two partial-coverage sources](docs/gifs/06_partial_h2o.gif)
 
 > [!NOTE]
-> **[SCIENCE EXPLANATION — to add]** How the H₂O template fit for partial-coverage
-> sources works and how far to trust those values.
+> 11 of the 44 sources lie near the edge of the F322W2 filter footprint, so their
+> spectra cover only part of the 3 µm H₂O band. For these, nine unsaturated H₂O bands
+>  measured outside the mapped region serve as templates. Each template is fitted to
+> the observed 3.17–3.29 µm range in flux, which also gives the continuum, and then
+> scaled to the partial optical depth spectrum. N(H₂O) is the area under the best
+> fitting scaled template. The uncertainties come from the spread of the fitted templates
+> rather than the 95% confidence interval used elsewhere. These values therefore assume
+> the band shape matches the templates where it is not observed, and are best treated as
+> less certain than fully covered measurements. All 11 lie on the western side of the field,
+> at relatively low N(H₂).
 
 ### 3. Map the ice across a region
 
@@ -97,8 +121,17 @@ sources (off = all 44). Press **Esc** to clear the selection.
 ![Lasso selection and live ice maps](docs/gifs/03_lasso_ice_maps.gif)
 
 > [!NOTE]
-> **[SCIENCE EXPLANATION — to add]** What the spatial pattern in the ice maps shows, and
-> the caveats of interpolating between 44 sight lines.
+> Ice column densities broadly follow the Herschel H₂ contours, peaking towards the densest
+> region around the Class 0 protostar Cha MMS1. The ratios also change with density: CO₂/H₂O
+> rises from ~0.15 in the least dense parts of the field to ~0.4 in the densest. CO/H₂O peaks
+> in the same dense regions, with two more high-CO/H₂O spots along a dense dust ridge ~5,000
+> and ~10,000 AU southwest of Cha MMS1, the second close to a possible prestellar core. The
+> maps are built by natural-neighbour interpolation (in the paper not the tool) between 44
+> pencil-beam sight lines. Structure finer than the source spacing is not resolved, and each
+> measurement integrates through the whole cloud. Background stars also become sparser towards
+> the densest region, because the high extinction hides them. The paper's maps were masked
+> beyond 4,000 AU from any source and clipped to the outermost sources, so values far from a
+> source, or near the edge of the field, should be treated with caution.
 
 ### 4. Relate ice to gas
 
@@ -109,8 +142,17 @@ relative to the rest of the sample.
 ![Correlation plots with a selection](docs/gifs/04_correlations.gif)
 
 > [!NOTE]
-> **[SCIENCE EXPLANATION — to add]** What the ice–H₂ and ice–ice trends mean (e.g.
-> freeze-out thresholds, CO₂ forming alongside H₂O).
+> Overall, there is more ice where there is more H₂ (dust), but the relationship is not linear.
+> Above A_V ≈ 22 (taking A_V = 10⁻²¹ N(H₂)), the measured ice columns fall below the linear trend
+> fitted at lower extinction, so N(H₂) alone cannot predict the ice column. The ice–ice correlations
+> seen in earlier studies across many clouds still hold here at column densities ten times higher,
+> but the slopes are steeper. For CO₂ against H₂O, the slope is 0.31 ± 0.02 here compared with 0.20
+> in the literature. The median CO₂/H₂O and CO/H₂O are 29% and 34%, against 17% and 27% in earlier
+> samples. H₂O forms on the grains, while CO freezes out from the gas, mostly as the cloud gets denser.
+> CO₂ can form early in H₂O-rich ice or later in CO-rich ice. The extra CO₂ at the highest densities
+> suggests that, as CO freeze-out gets well underway, additional CO₂ forms within the CO ice.
+> One caveat: N(H₂) comes from Herschel dust emission at 18″ resolution, while each ice measurement
+> is a single narrow sight line, so the two do not sample exactly the same material.
 
 At the bottom of the page, the **RGB Composite Image Builder** combines any three
 filters into a colour image.
