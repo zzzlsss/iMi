@@ -140,7 +140,7 @@ sources (off = all 44). Press **Esc** to clear the selection.
 > beyond 4,000 AU from any source and clipped to the outermost sources, so values far from a
 > source, or near the edge of the field, should be treated with caution.
 
-### 4. Relate ice to gas
+### 4. Relate ice to H₂ gas (and therefore dust)
 
 The **Correlation Plots** compare each ice with N(H₂) and with each other. Your current
 selection is highlighted, so you can see where 77 and 285 (or a lassoed region) fall
