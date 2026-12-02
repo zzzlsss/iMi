@@ -17,7 +17,7 @@ can see how the ice changes across the cloud.
 > [!IMPORTANT]
 > **The images shown are for demonstration purposes only.** Each one is a downsampled,
 > quick-look combination of the IceAge (JWST GO 1309) per-observation mosaics for that
-> filter. All measurements (spectra, column densities, photometry) come from the
+> filter. All photometry measurements come from the
 > per-observation data reduced with the JWST pipeline, not from these images.
 
 > [!NOTE]
