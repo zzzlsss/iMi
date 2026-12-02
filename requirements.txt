@@ -1,0 +1,11 @@
+# iMi — IceAge_visualisation_app.py
+# Tested with Python 3.12.2
+numpy==2.0.1
+pandas==2.2.3
+scipy==1.15.3
+astropy==7.1.0
+param==2.2.1
+bokeh==3.7.3
+holoviews==1.21.0
+panel==1.8.10
+datashader==0.18.1

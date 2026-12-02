@@ -1,0 +1,193 @@
+# iMi — the ice Mapping interface
+
+iMi is an interactive viewer for the JWST NIRCam WFSS ice survey of
+[Smith et al. 2025, *Nature Astronomy*](https://www.nature.com/articles/s41550-025-02511-z)
+(DOI: [10.1038/s41550-025-02511-z](https://doi.org/10.1038/s41550-025-02511-z)).
+For each of the 44 background sources it links the source's **position on the sky**, its
+**spectrum and optical depth**, and its **H₂O, CO₂, CO and H₂ column densities**, so you
+can see how the ice changes across the cloud.
+
+![The Smith+2025 view](docs/gifs/00_overview.gif)
+
+> [!IMPORTANT]
+> **The images shown are for demonstration purposes only.** Each one is a downsampled,
+> quick-look combination of the IceAge (JWST GO 1309) per-observation mosaics for that
+> filter. All measurements (spectra, column densities, photometry) come from the
+> per-observation data reduced with the JWST pipeline, not from these images.
+
+> [!NOTE]
+> **[SCIENCE EXPLANATION — to add]** A short paragraph on the science: what the ice
+> column densities trace, why mapping them across the cloud matters, and what H₂ adds.
+
+---
+
+## Quick start
+
+Requires **Python 3.12** (tested with 3.12.2).
+
+```bash
+git clone https://github.com/zzzlsss/iMi.git
+cd iMi
+pip install -r requirements.txt
+panel serve IceAge_visualisation_app.py --show
+```
+
+The app opens in your browser. Use the switch in the header to move between the
+**Smith+2025** view (the ice survey) and the **IceAge catalogue** view (photometry for
+the whole field).
+
+---
+
+## A four-step tour of the Smith+2025 view
+
+The tour follows two sources: **77**, the brightest of the 44 at 4.1 µm, and **285**,
+one of the faintest. They sit close together on the sky.
+
+### 1. Find the sources on the sky
+
+Every star marker is a source with measured ice column densities; its ID is written above
+it (toggle with **Show/Hide ID Labels**). Scroll over the image to zoom in, then hover over
+a marker to see its RA, Dec and column densities without selecting it. The **Reset**
+button in the toolbar zooms back out to the full field.
+
+![Hovering over sources 77 and 285](docs/gifs/01_find_sources.gif)
+
+### 2. Compare a bright and a faint source
+
+Click **77**, then hold **Shift** and click **285**. Both spectra are overlaid (flux on
+top, optical depth below) and the table narrows to the two selected sources. 285 is
+about 75× fainter than 77 at 4.1 µm, and its column densities carry noticeably larger
+uncertainties (for CO, roughly ten times larger). Press **Esc** at any time to clear
+your selection.
+
+![Selecting sources 77 and 285](docs/gifs/02_bright_vs_faint.gif)
+
+> [!NOTE]
+> **[SCIENCE EXPLANATION — to add]** Why a fainter background source gives larger
+> column-density uncertainties (signal-to-noise in the absorption band, baseline
+> placement, etc.).
+
+> [!TIP]
+> Sources marked in **orange with a †** in the table only partly cover the H₂O band.
+> Their N(H₂O) comes from an H₂O template fitted to the part of the band that is
+> covered. Both spectrum panels show that template as a dashed line in the source's
+> colour on top of the measured (partial) spectrum, and the flux panel also shows the
+> baseline used with it.
+
+![Selecting two partial-coverage sources](docs/gifs/06_partial_h2o.gif)
+
+> [!NOTE]
+> **[SCIENCE EXPLANATION — to add]** How the H₂O template fit for partial-coverage
+> sources works and how far to trust those values.
+
+### 3. Map the ice across a region
+
+Pick the **lasso** tool from the sky view's toolbar and draw around a group of sources.
+The table and spectra update to that group. In **Ice Column Density Maps**, turn on a
+species' *respond to selection* switch to re-interpolate its map over just the selected
+sources (off = all 44). Press **Esc** to clear the selection.
+
+![Lasso selection and live ice maps](docs/gifs/03_lasso_ice_maps.gif)
+
+> [!NOTE]
+> **[SCIENCE EXPLANATION — to add]** What the spatial pattern in the ice maps shows, and
+> the caveats of interpolating between 44 sight lines.
+
+### 4. Relate ice to gas
+
+The **Correlation Plots** compare each ice with N(H₂) and with each other. Your current
+selection is highlighted, so you can see where 77 and 285 (or a lassoed region) fall
+relative to the rest of the sample.
+
+![Correlation plots with a selection](docs/gifs/04_correlations.gif)
+
+> [!NOTE]
+> **[SCIENCE EXPLANATION — to add]** What the ice–H₂ and ice–ice trends mean (e.g.
+> freeze-out thresholds, CO₂ forming alongside H₂O).
+
+At the bottom of the page, the **RGB Composite Image Builder** combines any three
+filters into a colour image.
+
+---
+
+## The IceAge catalogue view
+
+A sky view of the full IceAge catalogue with the photometry table beside it. Stars are
+stellar sources and hexagons are extended sources. Selecting in the sky highlights the
+row in the table and vice versa; **Search by ID** and the flux threshold narrow the
+selection. Fluxes are in mJy, followed by AB magnitudes, each with its errors stacked
+beside it.
+
+![The IceAge catalogue view](docs/gifs/05_catalogue_view.gif)
+
+---
+
+## Controls
+
+Each plot has a toolbar on its right-hand side.
+
+| Control | What it does |
+| --- | --- |
+| **Pan** (cross arrows) | Drag to move around the plot. |
+| **Box zoom** | Drag a rectangle to zoom into it. |
+| **Wheel zoom** | Scroll to zoom in and out (sky view and maps). |
+| **Tap** | Click a marker to select it. |
+| **Lasso** | Draw around markers to select them. Switch back to Pan to leave lasso mode. |
+| **Hover** | Shows a source's details under the cursor. |
+| **Save** | Downloads the plot as a PNG. |
+| **Reset** | Restores the original zoom. |
+| **Shift + click** | Adds sources to the selection. |
+| **Esc** | Clears the selection and the search boxes. |
+| **Image Controls** | Change the filter, stretch and colour map of the sky image. |
+
+---
+
+## Data
+
+The app reads everything from `IceAge_Original_Data/`:
+
+| File | Contents |
+| --- | --- |
+| `Smith2025_Data_public.pkl` | Positions, F410M photometry, spectra, baselines, optical depths and H₂O, CO₂, CO and H₂ column densities for the 44 Smith+2025 sources. |
+| `IA_science_catalogue_public.pkl` | IceAge photometry (positions, fluxes in mJy, AB magnitudes). |
+| `IA_<FILTER>_img_data.npy`, `IA_<FILTER>_WCS.pkl` | Demonstration images and their WCS for F140M, F150W, F182M, F200W, F410M and F430M (see the note at the top). |
+
+### Data availability
+
+- **Smith+2025 column densities:** published as a table in
+  [Smith et al. 2025](https://www.nature.com/articles/s41550-025-02511-z).
+- **IceAge NIRCam photometry catalogue:**
+  [doi:10.5281/zenodo.15921387](https://doi.org/10.5281/zenodo.15921387) (CC BY 4.0)
+- **IceAge NIRCam WFSS spectra:**
+  [zenodo.org/records/15920870](https://zenodo.org/records/15920870)
+
+All of these are also available by contacting me directly at
+[zls.astro.96@gmail.com](mailto:zls.astro.96@gmail.com).
+Please read the usage notes on each Zenodo record before using the data for science.
+The files in `IceAge_Original_Data/` are trimmed copies made for this app.
+
+---
+
+## Citation
+
+If you use iMi or its data, please cite:
+
+> Smith, Z. L. et al. 2025, *Nature Astronomy*,
+> [doi:10.1038/s41550-025-02511-z](https://doi.org/10.1038/s41550-025-02511-z)
+
+---
+
+## Licence
+
+The **code** in this repository is released under the [MIT licence](LICENSE).
+
+The **data** in `IceAge_Original_Data/` are not covered by the MIT licence. They come
+from Smith et al. 2025 and the IceAge Zenodo records listed under
+[Data availability](#data-availability), and are shared under the licences of those
+sources (CC BY 4.0 for the photometry catalogue). Please cite Smith et al. 2025 and the
+Zenodo records if you use them.
+
+## Contact
+
+Questions, bugs or data requests: [zls.astro.96@gmail.com](mailto:zls.astro.96@gmail.com),
+or open an issue on GitHub.
