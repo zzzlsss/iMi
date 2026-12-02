@@ -1,5 +1,10 @@
 # iMi — the ice Mapping interface
 
+> [!TIP]
+> ### ▶ Try iMi in your browser: **[imi-iceage.fly.dev](https://imi-iceage.fly.dev)**
+> No installation, no Python and no data downloads: open the link and start exploring.
+> If nobody has used it for a while, the first page can take a few seconds to wake up.
+
 iMi is an interactive viewer for the JWST NIRCam WFSS ice survey of
 [Smith et al. 2025, *Nature Astronomy*](https://www.nature.com/articles/s41550-025-02511-z)
 (DOI: [10.1038/s41550-025-02511-z](https://doi.org/10.1038/s41550-025-02511-z)).
@@ -21,9 +26,11 @@ can see how the ice changes across the cloud.
 
 ---
 
-## Quick start
+## Run it on your own computer
 
-Requires **Python 3.12** (tested with 3.12.2).
+The [online version](https://imi-iceage.fly.dev) needs no setup. To run your own copy
+instead (for example, to work offline or change the code), you need **Python 3.12**
+(tested with 3.12.2).
 
 ```bash
 git clone https://github.com/zzzlsss/iMi.git
